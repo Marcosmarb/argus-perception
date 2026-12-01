@@ -24,7 +24,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'video_publisher = argus_perception.video_publisher:main'
+            'video_publisher = argus_perception.video_publisher:main',
+            'detector = argus_perception.detector:main'
         ],
     },
 )

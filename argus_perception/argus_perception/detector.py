@@ -11,28 +11,42 @@ class Detector(Node):
     def __init__(self):
         super().__init__('detector')
         self.declare_parameter('model', 'yolo11n.pt')
-        self.declare_parameter('conf_threshold', 0.25)
-        self.model = YOLO(self.get_parameter('model').value)
+        self.declare_parameter('conf_threshold', 0.1)
+        self.declare_parameter('imgsz', 1280)
+        self.declare_parameter('tracker', 'bytetrack.yaml')
+        model_path = self.get_parameter('model').value
         self.conf_threshold = self.get_parameter('conf_threshold').value
+        self.imgsz = self.get_parameter('imgsz').value
+        self.tracker = self.get_parameter('tracker').value
 
+        self.model = YOLO(model_path)
         self.bridge = CvBridge()
         self.publisher = self.create_publisher(Detection2DArray, 'detections', 10)
         self.subscription = self.create_subscription(
             Image, 'camera/image_raw', self.on_image, qos_profile_sensor_data)
-        self.get_logger().info('Detector ready, waiting for images')
-        
+        self.get_logger().info(
+            f'Detector ready: model={model_path}, conf={self.conf_threshold}, '
+            f'imgsz={self.imgsz}, tracker={self.tracker}')
 
     def on_image(self, msg):
         frame = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
-        result = self.model(frame, conf=self.conf_threshold, verbose=False)[0]
+        result = self.model.track(
+            frame, persist=True, tracker=self.tracker,
+            conf=self.conf_threshold, imgsz=self.imgsz, verbose=False)[0]
+
+        boxes = result.boxes
+        if boxes.id is not None:
+            track_ids = boxes.id.int().tolist()
+        else:
+            track_ids = [None] * len(boxes)
 
         out = Detection2DArray()
         out.header = msg.header
-        for xywh, cls, conf in zip(result.boxes.xywh.tolist(),
-                                   result.boxes.cls.tolist(),
-                                   result.boxes.conf.tolist()):
+        for xywh, cls, conf, track_id in zip(boxes.xywh.tolist(), boxes.cls.tolist(),
+                                             boxes.conf.tolist(), track_ids):
             det = Detection2D()
             det.header = msg.header
+            det.id = str(track_id) if track_id is not None else ''
             det.bbox.center.position.x = xywh[0]
             det.bbox.center.position.y = xywh[1]
             det.bbox.size_x = xywh[2]

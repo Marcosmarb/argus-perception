@@ -24,8 +24,8 @@ video_publisher ──► detector (YOLO) ──► tracker (ByteTrack) ──�
 | Component | Status |
 |---|---|
 | `video_publisher` | Planned |
-| `detector` | Planned |
-| `tracker` | Planned |
+| `detector` | Done |
+| `tracker` | Done |
 | `overlay` + launch | Planned |
 | Benchmarks | Planned |
 

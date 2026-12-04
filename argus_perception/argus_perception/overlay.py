@@ -1,0 +1,46 @@
+import cv2
+from cv_bridge import CvBridge
+from message_filters import Subscriber, TimeSynchronizer
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import Image
+from vision_msgs.msg import Detection2DArray
+
+
+class Overlay(Node):
+    def __init__(self):
+        super().__init__('overlay')
+        self.bridge = CvBridge()
+        self.publisher = self.create_publisher(
+            Image, 'overlay/image', qos_profile_sensor_data)
+        image_sub = Subscriber(
+            self, Image, 'camera/image_raw', qos_profile=qos_profile_sensor_data)
+        det_sub = Subscriber(self, Detection2DArray, 'detections')
+        self.sync = TimeSynchronizer([image_sub, det_sub], queue_size=30)
+        self.sync.registerCallback(self.on_pair)
+        self.get_logger().info('Overlay ready')
+
+    def on_pair(self, image_msg, det_msg):
+        frame = self.bridge.imgmsg_to_cv2(image_msg, desired_encoding='bgr8')
+        for det in det_msg.detections:
+            cx = det.bbox.center.position.x
+            cy = det.bbox.center.position.y
+            w, h = det.bbox.size_x, det.bbox.size_y
+            x1, y1 = int(cx - w / 2), int(cy - h / 2)
+            x2, y2 = int(cx + w / 2), int(cy + h / 2)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+            label = f'ID {det.id}' if det.id else det.results[0].hypothesis.class_id
+            cv2.putText(frame, label, (x1, y1 - 4),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+        out = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+        out.header = image_msg.header
+        self.publisher.publish(out)
+
+
+def main():
+    rclpy.init()
+    node = Overlay()
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()

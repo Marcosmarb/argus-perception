@@ -8,8 +8,9 @@ ROS 2 perception pipeline that detects and tracks targets in aerial drone video
 ## Goal
 
 ```
-video_publisher ──► detector (YOLO) ──► tracker (ByteTrack) ──► overlay ──► rqt_image_view / RViz2
-   sensor_msgs/Image      vision_msgs/Detection2DArray          annotated image
+video_publisher ──► detector (YOLO + ByteTrack) ──► overlay ──► rqt_image_view
+   sensor_msgs/Image     vision_msgs/Detection2DArray      annotated image
+                         (track ID in Detection2D.id)
 ```
 
 1. Publish a VisDrone sequence as if it were the drone camera.
@@ -25,8 +26,8 @@ video_publisher ──► detector (YOLO) ──► tracker (ByteTrack) ──�
 |---|---|
 | `video_publisher` | Done |
 | `detector` | Done |
-| `tracker` | Done |
-| `overlay` + launch | Planned |
+| `detector` (ByteTrack) | Done |
+| `overlay` + launch | Done |
 | Benchmarks | Planned |
 
 ## Results
@@ -42,15 +43,53 @@ on the hardware listed below.
 
 ## Installation
 
-Clone into the `src/` folder of a colcon workspace:
+Clone into the `src/` folder of a colcon workspace and install the ROS dependencies:
+
+_If you have never used rosdep_ 
+
+```bash
+sudo apt install python3-rosdep && sudo rosdep init && rosdep update
+```
 
 ```bash
 mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
 git clone https://github.com/Marcosmarb/argus-perception.git
 cd ~/ros2_ws
-colcon build
-source install/setup.bash
+rosdep install --from-paths src --ignore-src -y
 ```
+
+YOLO and ByteTrack come from [Ultralytics](https://docs.ultralytics.com), which is not a ROS package.
+Install it in a virtual environment that can still see the ROS Python packages.
+`numpy<2` keeps `cv_bridge` working and `setuptools<80` keeps `colcon` working:
+
+```bash
+python3 -m venv --system-site-packages ~/venvs/argus
+source ~/venvs/argus/bin/activate
+pip install "numpy<2" "setuptools<80" ultralytics
+```
+
+Build:
+
+```bash
+cd ~/ros2_ws
+colcon build --packages-select argus_perception
+```
+
+## Quick start
+
+Download a VisDrone2019-MOT sequence (see [data/README.md](data/README.md)), then in a new terminal:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ~/venvs/argus/bin/activate
+source ~/ros2_ws/install/setup.bash
+ros2 launch argus_perception argus.launch.py sequence_path:=<path/to/sequence>
+```
+
+This starts `video_publisher`, `detector` (YOLO + ByteTrack) and `overlay`, and opens
+`rqt_image_view` on `/overlay/image` with boxes and track IDs.
+
+Optional launch arguments: `fps` (default `30.0`) and `model` (default `yolo11n.pt`).
 
 ## Data
 

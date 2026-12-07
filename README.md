@@ -32,8 +32,27 @@ video_publisher ──► detector (YOLO + ByteTrack) ──► overlay ──�
 
 ## Results
 
-No results yet. All numbers in this section will come from real measurements
-on the hardware listed below.
+End-to-end latency = time the annotated image is published by `overlay`
+minus the `header.stamp` set by `video_publisher` when the frame is published
+(JPEG decoding is not included). Median of 3 runs, range in brackets.
+First 30 frames of each run discarded as warm-up.
+
+| Camera input | Frames processed | p50 | p95 | p99 |
+|---|---|---|---|---|
+| 15 FPS | 392–456 / 464 | 56.5 ms (54.8–56.5) | 62.4 ms (62.4–80.8) | 68.7 ms (67.3–98.4) |
+| 30 FPS | 374–397 / 464 | 137.3 ms (89.4–158.4) | 217.2 ms (206.7–218.7) | 235.0 ms (222.9–236.1) |
+
+At 30 FPS the detector (~22 Hz) cannot keep up: frames wait in the
+subscriber queue (depth 5) and latency grows by up to ~5 frame periods.
+Below its throughput (15 FPS) latency is stable.
+
+Setup: VisDrone2019-MOT `uav0000086_00000_v` (464 frames), YOLO11n at
+`imgsz=1280` + ByteTrack, `rqt_image_view` running.
+Hardware: AMD Ryzen 7 6800HS with Radeon Graphics, NVIDIA RTX 3050 Laptop GPU (4 GB), Windows 11 + WSL2 Ubuntu 24.04.
+
+Reproduce:
+`ros2 launch argus_perception argus.launch.py sequence_path:=<seq> loop:=false fps:=15.0 latency_csv:=latency.csv`
+then `python3 tools/latency_stats.py latency.csv 30`.
 
 ## Requirements
 

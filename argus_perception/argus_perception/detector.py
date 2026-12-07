@@ -5,7 +5,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
 from ultralytics import YOLO
 from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
-
+import numpy as np
 
 class Detector(Node):
     def __init__(self):
@@ -20,6 +20,10 @@ class Detector(Node):
         self.tracker = self.get_parameter('tracker').value
 
         self.model = YOLO(model_path)
+        dummy = np.zeros((720, 1280, 3), dtype=np.uint8)
+        for _ in range(5):
+            self.model.predict(dummy, imgsz=self.imgsz, verbose=False)
+        self.get_logger().info('Warm-up done')
         self.bridge = CvBridge()
         self.publisher = self.create_publisher(Detection2DArray, 'detections', 10)
         self.subscription = self.create_subscription(

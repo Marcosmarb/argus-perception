@@ -10,7 +10,7 @@ with open(visdrone_txt) as f:
     for row in csv.reader(f):
         frame, track_id, x, y, w, h, score, category = (int(v) for v in row[:8])
         # YOUR PART: skip the row unless it is a person and score == 1
-        if category not in PERSON_CATEGORIES or score !=1:
+        if category not in PERSON_CATEGORIES or score != 1:
             continue
         lines.append((frame, track_id, x, y, w, h))
 

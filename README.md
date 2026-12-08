@@ -28,7 +28,7 @@ video_publisher ──► detector (YOLO + ByteTrack) ──► overlay ──�
 | `detector` | Done |
 | `detector` (ByteTrack) | Done |
 | `overlay` + launch | Done |
-| Benchmarks | Planned |
+| Benchmarks | Done |
 
 ## Results
 
@@ -53,6 +53,26 @@ Hardware: AMD Ryzen 7 6800HS with Radeon Graphics, NVIDIA RTX 3050 Laptop GPU (4
 Reproduce:
 `ros2 launch argus_perception argus.launch.py sequence_path:=<seq> loop:=false fps:=15.0 latency_csv:=latency.csv`
 then `python3 tools/latency_stats.py latency.csv 30`.
+
+### Tracking quality
+
+Evaluated with [TrackEval](https://github.com/JonathonLuiten/TrackEval) against the
+VisDrone ground truth, on the same live 15 FPS runs (frames dropped by the pipeline
+count as misses). Persons only: VisDrone `pedestrian` + `people` vs YOLO `person`.
+Detections lying mostly inside VisDrone ignored regions (IoA > 0.5) are removed.
+Median of 3 runs, range in brackets.
+
+| HOTA | DetA | AssA | IDF1 | MOTA |
+|---|---|---|---|---|
+| 35.7 (35.1–36.6) | 33.4 (33.0–34.1) | 38.5 (37.6–39.6) | 46.0 (45.1–46.2) | 36.9 (36.5–37.7) |
+
+Detection recall is the bottleneck: DetRe 36.1 vs DetPr 67.0. The COCO-pretrained
+YOLO11n misses many of the small, top-down people seen from the drone.
+Association is the second issue: 134 track IDs for 79 people (89 ID switches).
+
+Reproduce: run the launch with `frame_log:=<run>/frames.csv mot_csv:=<run>/tracks.csv`,
+then `tools/evaluate.sh <run> [<run> ...]`. TrackEval still uses `np.float`/`np.int`,
+removed in NumPy 1.24, so replace them with `float`/`int` in your TrackEval copy.
 
 ## Requirements
 

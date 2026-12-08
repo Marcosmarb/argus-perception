@@ -11,6 +11,8 @@ with open(frames_csv) as f:
 lines = []
 with open(tracks_csv) as f:
     for row in csv.DictReader(f):
+        if row['class'] != 'person':
+            continue
         frame = stamp_to_frame[row['stamp_ns']]
         x = float(row['cx']) - float(row['w']) / 2
         y = float(row['cy']) - float(row['h']) / 2

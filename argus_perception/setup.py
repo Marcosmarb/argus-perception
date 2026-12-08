@@ -30,6 +30,7 @@ setup(
             'video_publisher = argus_perception.video_publisher:main',
             'detector = argus_perception.detector:main',
             'overlay = argus_perception.overlay:main',
+            'mot_writer = argus_perception.mot_writer:main',
         ],
     },
 )

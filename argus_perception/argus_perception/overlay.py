@@ -7,6 +7,8 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
 from vision_msgs.msg import Detection2DArray
 from rclpy.time import Time
+from rclpy.executors import ExternalShutdownException
+
 
 
 class Overlay(Node):
@@ -61,6 +63,10 @@ class Overlay(Node):
 def main():
     rclpy.init()
     node = Overlay()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()

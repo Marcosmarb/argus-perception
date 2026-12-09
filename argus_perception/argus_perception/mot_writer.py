@@ -2,6 +2,8 @@ import rclpy
 from rclpy.node import Node
 from rclpy.time import Time
 from vision_msgs.msg import Detection2DArray
+from rclpy.executors import ExternalShutdownException
+
 
 
 class MotWriter(Node):
@@ -31,10 +33,13 @@ class MotWriter(Node):
             
         self.csv_file.flush()
 
-
 def main():
     rclpy.init()
     node = MotWriter()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()

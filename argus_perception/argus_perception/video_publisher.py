@@ -6,6 +6,7 @@ import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 from rclpy.time import Time
+from rclpy.executors import ExternalShutdownException
 
 
 class VideoPublisher(Node):
@@ -60,6 +61,10 @@ class VideoPublisher(Node):
 def main():
     rclpy.init()
     node = VideoPublisher()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()

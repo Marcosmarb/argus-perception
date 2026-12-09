@@ -6,6 +6,8 @@ from sensor_msgs.msg import Image
 from ultralytics import YOLO
 from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
 import numpy as np
+from rclpy.executors import ExternalShutdownException
+
 
 class Detector(Node):
     def __init__(self):
@@ -66,6 +68,10 @@ class Detector(Node):
 def main():
     rclpy.init()
     node = Detector()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()

@@ -7,17 +7,22 @@ ROS 2 perception pipeline that detects and tracks targets in aerial drone video
 
 ## Goal
 
+```mermaid
+flowchart LR
+    pub[video_publisher] -->|"/camera/image_raw <br> sensor_msgs/msg/Image"| det[detector] & ol
+    det--> |"/detections <br>vision_msgs/msg/Detection2DArray"| ol[overlay]
+    det-.-> |"/detections <br>vision_msgs/msg/Detection2DArray"|  mw[mot_writer]
+    ol --> |"/overlay/image <br> sensor_msgs/msg/Image"| rqt_image_view
 ```
-video_publisher ──► detector (YOLO + ByteTrack) ──► overlay ──► rqt_image_view
-   sensor_msgs/Image     vision_msgs/Detection2DArray      annotated image
-                         (track ID in Detection2D.id)
-```
+
+Track IDs travel in `Detection2D.id`. `mot_writer` (dashed) is optional and only
+runs when recording tracks for evaluation.
 
 1. Publish a VisDrone sequence as if it were the drone camera.
 2. Detect objects with YOLO and publish standard `vision_msgs/Detection2DArray` messages.
 3. Track targets with ByteTrack so each one keeps a stable ID.
 4. Visualize boxes and IDs.
-5. Measure FPS, end-to-end latency and, if time allows, tracking metrics (MOTA/HOTA).
+5. Measure end-to-end latency and tracking quality (HOTA, IDF1).
 6. Launch everything with a single command.
 
 ## Status
@@ -28,7 +33,9 @@ video_publisher ──► detector (YOLO + ByteTrack) ──► overlay ──�
 | `detector` | Done |
 | `detector` (ByteTrack) | Done |
 | `overlay` + launch | Done |
-| Benchmarks | Done |
+| Latency benchmark | Done |
+| Tracking evaluation (TrackEval) | Done |
+| `mot_writer` | Done |
 
 ## Results
 
@@ -70,9 +77,12 @@ Detection recall is the bottleneck: DetRe 36.1 vs DetPr 67.0. The COCO-pretraine
 YOLO11n misses many of the small, top-down people seen from the drone.
 Association is the second issue: 134 track IDs for 79 people (89 ID switches).
 
-Reproduce: run the launch with `frame_log:=<run>/frames.csv mot_csv:=<run>/tracks.csv`,
-then `tools/evaluate.sh <run> [<run> ...]`. TrackEval still uses `np.float`/`np.int`,
-removed in NumPy 1.24, so replace them with `float`/`int` in your TrackEval copy.
+Reproduce:
+`ros2 launch argus_perception argus.launch.py sequence_path:=<seq> loop:=false fps:=15.0 frame_log:=<run>/frames.csv mot_csv:=<run>/tracks.csv`
+then `tools/evaluate.sh <run> [<run> ...]`. The script evaluates `uav0000086_00000_v`
+and expects TrackEval in `~/TrackEval` (or set `TRACKEVAL_DIR`).
+TrackEval still uses `np.float`/`np.int`/`np.bool`, removed in NumPy 1.24,
+so replace them with `float`/`int`/`bool` in your TrackEval copy.
 
 ## Requirements
 
@@ -128,7 +138,16 @@ ros2 launch argus_perception argus.launch.py sequence_path:=<path/to/sequence>
 This starts `video_publisher`, `detector` (YOLO + ByteTrack) and `overlay`, and opens
 `rqt_image_view` on `/overlay/image` with boxes and track IDs.
 
-Optional launch arguments: `fps` (default `30.0`) and `model` (default `yolo11n.pt`).
+Optional launch arguments:
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `fps` | `30.0` | Camera frame rate |
+| `loop` | `true` | Restart the sequence when it ends |
+| `model` | `yolo11n.pt` | YOLO weights |
+| `latency_csv` | empty (off) | CSV with per-frame end-to-end latency, written by `overlay` |
+| `frame_log` | empty (off) | CSV with the frame number of each published stamp, written by `video_publisher` |
+| `mot_csv` | empty (off) | CSV with every tracked detection; `mot_writer` only starts when this is set |
 
 ## Data
 

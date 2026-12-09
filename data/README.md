@@ -15,5 +15,4 @@ data/
     └── annotations/<sequence_name>.txt
 ```
 
-Exact download and setup steps will be documented once the `video_publisher`
-node is implemented.
+The evaluation scripts in `tools/` expect this layout.

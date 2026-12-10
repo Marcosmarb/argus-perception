@@ -5,6 +5,10 @@
 ROS 2 perception pipeline that detects and tracks targets in aerial drone video
 ([VisDrone](https://github.com/VisDrone/VisDrone-Dataset)).
 
+## Demo
+
+https://github.com/user-attachments/assets/8d5daf9d-20a2-4174-9c60-6c4d232a74ef
+
 ## Goal
 
 ```mermaid
